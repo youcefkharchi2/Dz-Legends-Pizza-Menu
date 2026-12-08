@@ -1,4 +1,5 @@
 import { ChefHat, Sparkles, Timer } from "lucide-react";
+import { useMenu } from "../context/MenuContext";
 import { Reveal } from "./Reveal";
 
 const FEATURES = [
@@ -20,6 +21,7 @@ const FEATURES = [
 ];
 
 export function About() {
+  const { settings } = useMenu();
   return (
     <section id="histoire" className="relative scroll-mt-16 overflow-hidden px-4 py-20 sm:px-6 md:py-28">
       <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-brand/5 blur-[120px]" />
@@ -29,7 +31,7 @@ export function About() {
           <div className="absolute -inset-4 rounded-[2rem] border border-brand/20" />
           <img
             src="/images/about-pizza.jpg"
-            alt="Pizza garnie servie chez DZ LEGENDS PIZZA"
+            alt={`Pizza garnie servie chez ${settings.storeName}`}
             width={1200}
             height={900}
             loading="lazy"
@@ -48,9 +50,7 @@ export function About() {
             Une pizza <span className="gold-text">digne</span> de la légende
           </h2>
           <p className="mt-5 text-base leading-relaxed text-white/65">
-            Chez DZ LEGENDS PIZZA, chaque pizza est préparée avec soin : une pâte travaillée, des garnitures
-            généreuses et des ingrédients sélectionnés. Commandez directement depuis votre table, à emporter
-            ou en livraison.
+            {settings.aboutText}
           </p>
 
           <ul className="mt-8 space-y-4">

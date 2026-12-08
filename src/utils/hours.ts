@@ -1,4 +1,4 @@
-import { OPENING_HOURS, RESTAURANT } from "../config";
+import type { OpeningDay } from "../types";
 
 export interface OpenStatus {
   isOpen: boolean;
@@ -18,10 +18,9 @@ const WEEKDAY_INDEX: Record<string, number> = {
   Sat: 6,
 };
 
-/** Current weekday index and minutes since midnight in the restaurant's time zone */
-function getLocalTime(date: Date): { day: number; minutes: number } {
+function getLocalTime(date: Date, timezone: string): { day: number; minutes: number } {
   const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: RESTAURANT.timezone,
+    timeZone: timezone || 'Africa/Algiers',
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -29,16 +28,14 @@ function getLocalTime(date: Date): { day: number; minutes: number } {
   });
   const parts = formatter.formatToParts(date);
   const read = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-
   return {
     day: WEEKDAY_INDEX[read("weekday")] ?? 0,
     minutes: Number(read("hour")) * 60 + Number(read("minute")),
   };
 }
 
-/** Current weekday index (0 = Dimanche ... 6 = Samedi) in the restaurant's time zone */
-export function getLocalDay(date: Date = new Date()): number {
-  return getLocalTime(date).day;
+export function getLocalDay(date: Date = new Date(), timezone = 'Africa/Algiers'): number {
+  return getLocalTime(date, timezone).day;
 }
 
 function toMinutes(hhmm: string): number {
@@ -46,12 +43,23 @@ function toMinutes(hhmm: string): number {
   return h * 60 + m;
 }
 
-export function getOpenStatus(date: Date = new Date()): OpenStatus {
-  const { day, minutes } = getLocalTime(date);
-  const today = OPENING_HOURS.find((d) => d.day === day);
-  const yesterday = OPENING_HOURS.find((d) => d.day === (day + 6) % 7);
+export function getOpenStatus(
+  date: Date = new Date(),
+  openingHours: OpeningDay[],
+  timezone = 'Africa/Algiers',
+  storeStatus: 'auto' | 'open' | 'closed' = 'auto',
+): OpenStatus {
+  if (storeStatus === 'open') {
+    return { isOpen: true, label: 'Ouvert', detail: '' };
+  }
+  if (storeStatus === 'closed') {
+    return { isOpen: false, label: 'Fermé', detail: 'Temporairement fermé' };
+  }
 
-  // Overnight slot started yesterday (closing time earlier than opening time)
+  const { day, minutes } = getLocalTime(date, timezone);
+  const today = openingHours.find((d) => d.day === day);
+  const yesterday = openingHours.find((d) => d.day === (day + 6) % 7);
+
   if (yesterday?.open && yesterday.close) {
     const open = toMinutes(yesterday.open);
     const close = toMinutes(yesterday.close);
@@ -63,23 +71,21 @@ export function getOpenStatus(date: Date = new Date()): OpenStatus {
   if (today?.open && today.close) {
     const open = toMinutes(today.open);
     const close = toMinutes(today.close);
-
     if (close > open) {
       if (minutes >= open && minutes < close) {
         return { isOpen: true, label: "Ouvert maintenant", detail: `Ferme à ${today.close}` };
       }
     } else if (minutes >= open) {
-      // Overnight slot starting today
       return { isOpen: true, label: "Ouvert maintenant", detail: `Ferme à ${today.close}` };
     }
   }
 
-  return { isOpen: false, label: "Fermé", detail: getNextOpening(day, minutes) };
+  return { isOpen: false, label: "Fermé", detail: getNextOpening(openingHours, day, minutes) };
 }
 
-function getNextOpening(day: number, minutes: number): string {
+function getNextOpening(openingHours: OpeningDay[], day: number, minutes: number): string {
   for (let offset = 0; offset < 7; offset++) {
-    const candidate = OPENING_HOURS.find((d) => d.day === (day + offset) % 7);
+    const candidate = openingHours.find((d) => d.day === (day + offset) % 7);
     if (!candidate?.open) continue;
     if (offset === 0 && minutes >= toMinutes(candidate.open)) continue;
     return offset === 0

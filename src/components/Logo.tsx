@@ -1,4 +1,4 @@
-import { RESTAURANT } from "../config";
+import { useMenu } from "../context/MenuContext";
 import { cn } from "../utils/cn";
 
 interface LogoProps {
@@ -9,12 +9,13 @@ interface LogoProps {
   priority?: boolean;
 }
 
-/** Official DZ LEGENDS PIZZA logo (served from /public/images/dz-logo.jpg) */
+/** Official DZ LEGENDS PIZZA logo */
 export function Logo({ className, ring = true, priority = false }: LogoProps) {
+  const { settings } = useMenu();
   return (
     <img
-      src={RESTAURANT.logo}
-      alt="Logo DZ LEGENDS PIZZA"
+      src={settings.logo || '/images/dz-logo.jpg'}
+      alt={`Logo ${settings.storeName}`}
       width={512}
       height={512}
       decoding="async"

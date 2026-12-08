@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CATEGORIES, PRODUCTS } from "../data/menu";
+import { useMenu } from "../context/MenuContext";
 import { useActiveSection } from "../hooks/useActiveCategory";
 import type { CategoryId } from "../types";
 import { normalizeText } from "../utils/format";
@@ -9,34 +9,32 @@ import { Reveal } from "./Reveal";
 import { SearchBar } from "./SearchBar";
 
 export function MenuSection() {
+  const { categories, products } = useMenu();
   const [query, setQuery] = useState("");
   const normalizedQuery = normalizeText(query);
 
-  // Products grouped by category, filtered by the search query
   const groups = useMemo(
     () =>
-      CATEGORIES.map((category) => {
-        const products = PRODUCTS.filter((product) => product.category === category.id).filter(
-          (product) => {
+      categories.map((category) => {
+        const categoryProducts = products
+          .filter((product) => product.category === category.id)
+          .filter((product) => {
             if (!normalizedQuery) return true;
             const haystack = normalizeText(
               `${product.name} ${product.description} ${product.badge ?? ""} ${category.name}`,
             );
             return haystack.includes(normalizedQuery);
-          },
-        );
-        return { category, products };
+          });
+        return { category, products: categoryProducts };
       }).filter((group) => group.products.length > 0 || !normalizedQuery),
-    [normalizedQuery],
+    [categories, products, normalizedQuery],
   );
 
   const sectionIds = groups.map((group) => `cat-${group.category.id}`);
   const activeId = useActiveSection(sectionIds);
   const activeCategory = activeId?.replace("cat-", "");
   const matchingIds = new Set(groups.map((group) => group.category.id));
-  const disabledIds: CategoryId[] = CATEGORIES.filter((c) => !matchingIds.has(c.id)).map(
-    (c) => c.id,
-  );
+  const disabledIds: CategoryId[] = categories.filter((c) => !matchingIds.has(c.id)).map((c) => c.id);
   const resultCount = groups.reduce((sum, group) => sum + group.products.length, 0);
 
   const scrollToCategory = (id: CategoryId) => {
@@ -62,7 +60,7 @@ export function MenuSection() {
 
         <div className="sticky top-16 z-30 -mx-4 bg-ink/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <CategoryNav
-            categories={CATEGORIES}
+            categories={categories}
             activeId={activeCategory}
             disabledIds={disabledIds}
             onSelect={scrollToCategory}
@@ -82,8 +80,8 @@ export function MenuSection() {
             </button>
           </div>
         ) : (
-          groups.map(({ category, products }) => {
-            const number = CATEGORIES.findIndex((c) => c.id === category.id) + 1;
+          groups.map(({ category, products: catProducts }) => {
+            const number = categories.findIndex((c) => c.id === category.id) + 1;
             return (
               <div key={category.id} id={`cat-${category.id}`} className="scroll-mt-36 pt-14">
                 <Reveal>
@@ -98,14 +96,14 @@ export function MenuSection() {
                       <p className="mt-2 text-sm text-white/55">{category.description}</p>
                     </div>
                     <span className="shrink-0 rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-white/60">
-                      {products.length} {products.length > 1 ? "produits" : "produit"}
+                      {catProducts.length} {catProducts.length > 1 ? "produits" : "produit"}
                     </span>
                   </div>
                 </Reveal>
 
-                {products.length > 0 ? (
+                {catProducts.length > 0 ? (
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {products.map((product, i) => (
+                    {catProducts.map((product, i) => (
                       <Reveal key={product.id} delay={Math.min(i, 5) * 70}>
                         <ProductCard product={product} />
                       </Reveal>

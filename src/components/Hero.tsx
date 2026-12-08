@@ -1,12 +1,13 @@
 import { ArrowDown } from "lucide-react";
-import { RESTAURANT } from "../config";
+import { useMenu } from "../context/MenuContext";
 import { useNow } from "../hooks/useNow";
 import { getOpenStatus } from "../utils/hours";
 import { Logo } from "./Logo";
 
 export function Hero() {
   const now = useNow();
-  const status = getOpenStatus(now);
+  const { settings } = useMenu();
+  const status = getOpenStatus(now, settings.openingHours, settings.timezone, settings.storeStatus);
 
   return (
     <section
@@ -48,7 +49,7 @@ export function Hero() {
             className="mx-auto inline-flex animate-fade-up items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.22em] text-brand md:mx-0"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-            Menu en ligne · Commande rapide
+            {settings.welcomeMessage || 'Menu en ligne — Commande rapide'}
           </p>
 
           <h1
@@ -64,7 +65,7 @@ export function Hero() {
             className="mx-auto mt-6 max-w-md animate-fade-up text-base leading-relaxed text-white/70 md:mx-0 md:text-lg"
             style={{ animationDelay: "160ms" }}
           >
-            {RESTAURANT.description}
+            {settings.description}
           </p>
 
           <div
@@ -95,6 +96,14 @@ export function Hero() {
               {status.detail && <span className="text-white/55">· {status.detail}</span>}
             </span>
           </div>
+
+          {settings.announcement && (
+            <div className="mt-5 animate-fade-up" style={{ animationDelay: "380ms" }}>
+              <div className="inline-flex rounded-2xl border border-brand/25 bg-brand/10 px-4 py-3 text-sm text-brand-soft">
+                <span className="font-semibold">{settings.announcement}</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

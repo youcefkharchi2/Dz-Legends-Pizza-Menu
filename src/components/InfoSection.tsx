@@ -1,8 +1,9 @@
-import { Clock, Mail, MapPin, MessageCircle, Navigation, Phone, type LucideIcon } from "lucide-react";
-import { OPENING_HOURS, RESTAURANT } from "../config";
+import { Bike, Clock, Mail, MapPin, MessageCircle, Navigation, Phone, Store, type LucideIcon } from "lucide-react";
+import { useMenu } from "../context/MenuContext";
 import { useNow } from "../hooks/useNow";
 import { cn } from "../utils/cn";
 import { getLocalDay, getOpenStatus } from "../utils/hours";
+import { formatPrice } from "../utils/format";
 import { FacebookIcon, InstagramIcon } from "./SocialIcons";
 import { Reveal } from "./Reveal";
 
@@ -40,9 +41,11 @@ function ContactRow({
 
 export function InfoSection() {
   const now = useNow();
-  const status = getOpenStatus(now);
-  const today = getLocalDay(now);
-  const whatsappLink = `https://wa.me/${RESTAURANT.whatsappNumber.replace(/\D/g, "")}`;
+  const { settings } = useMenu();
+  const status = getOpenStatus(now, settings.openingHours, settings.timezone, settings.storeStatus);
+  const today = getLocalDay(now, settings.timezone);
+  const whatsappLink = `https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}`;
+  const addressText = [settings.address, settings.cityWilaya].filter(Boolean).join(', ');
 
   return (
     <section id="infos" className="scroll-mt-16 px-4 pb-24 sm:px-6">
@@ -76,7 +79,7 @@ export function InfoSection() {
               </div>
 
               <ul className="mt-6 divide-y divide-white/10">
-                {OPENING_HOURS.map((day) => {
+                {settings.openingHours.map((day) => {
                   const isToday = day.day === today;
                   return (
                     <li
@@ -95,13 +98,30 @@ export function InfoSection() {
                         )}
                       </span>
                       <span className={cn("tabular-nums", !(day.open && day.close) && "text-white/40")}>
-                        {day.open && day.close ? `${day.open} – ${day.close}` : "Fermé"}
+                        {day.open && day.close ? `${day.open} — ${day.close}` : "Fermé"}
                       </span>
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-4 text-xs text-white/40">Heure d’Algérie (UTC+1).</p>
+              <p className="mt-4 text-xs text-white/40">Heure locale ({settings.timezone}).</p>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center gap-2 text-brand"><Bike className="h-4 w-4" /><span className="text-xs font-bold uppercase tracking-wider">Livraison</span></div>
+                  <p className="mt-2 text-sm font-semibold">{settings.deliveryEnabled ? 'Disponible' : 'Non disponible'}</p>
+                  <p className="mt-1 text-xs text-white/55">
+                    {settings.deliveryEnabled ? (Number(settings.deliveryFee) > 0 ? `Frais : ${formatPrice(Number(settings.deliveryFee), settings.currency)}` : 'Frais à confirmer') : '—'}
+                  </p>
+                  {settings.deliveryAreas && <p className="mt-1 text-xs text-white/50">Zones : {settings.deliveryAreas}</p>}
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center gap-2 text-brand"><Store className="h-4 w-4" /><span className="text-xs font-bold uppercase tracking-wider">À emporter</span></div>
+                  <p className="mt-2 text-sm font-semibold">{settings.pickupEnabled ? 'Disponible' : 'Non disponible'}</p>
+                  <p className="mt-1 text-xs text-white/55">Commandez et récupérez sur place.</p>
+                </div>
+              </div>
+              {settings.deliveryInfo && <p className="mt-3 text-sm text-white/60">{settings.deliveryInfo}</p>}
             </div>
           </Reveal>
 
@@ -112,9 +132,10 @@ export function InfoSection() {
                 <h3 className="font-display text-3xl uppercase">Nous trouver</h3>
 
                 <ul className="mt-6 space-y-5">
-                  <ContactRow icon={MapPin} label="Adresse" value={RESTAURANT.address} href={RESTAURANT.mapsUrl} />
-                  <ContactRow icon={Phone} label="Téléphone" value={RESTAURANT.phoneDisplay} href={`tel:${RESTAURANT.phoneHref}`} />
-                  <ContactRow icon={Mail} label="Email" value={RESTAURANT.email} href={`mailto:${RESTAURANT.email}`} />
+                  <ContactRow icon={MapPin} label="Adresse" value={addressText || settings.address} href={settings.mapsUrl} />
+                  <ContactRow icon={Phone} label="Téléphone" value={settings.phoneDisplay} href={`tel:${settings.phoneHref}`} />
+                  {settings.contactNumber2 && <ContactRow icon={Phone} label="Téléphone 2" value={settings.contactNumber2} href={`tel:${settings.contactNumber2.replace(/[^+0-9]/g,'')}`} />}
+                  <ContactRow icon={Mail} label="Email" value={settings.email} href={`mailto:${settings.email}`} />
                 </ul>
 
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -128,7 +149,7 @@ export function InfoSection() {
                     Commander sur WhatsApp
                   </a>
                   <a
-                    href={RESTAURANT.mapsUrl}
+                    href={settings.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-ghost h-14 flex-1 px-6 text-sm"
@@ -140,24 +161,21 @@ export function InfoSection() {
 
                 <div className="mt-6 flex items-center gap-3 border-t border-white/10 pt-6">
                   <span className="mr-2 text-xs font-bold uppercase tracking-widest text-white/40">Suivez-nous</span>
-                  <a
-                    href={RESTAURANT.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram DZ LEGENDS PIZZA"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand"
-                  >
-                    <InstagramIcon className="h-5 w-5" />
-                  </a>
-                  <a
-                    href={RESTAURANT.facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Facebook DZ LEGENDS PIZZA"
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand"
-                  >
-                    <FacebookIcon className="h-5 w-5" />
-                  </a>
+                  {settings.instagramUrl && (
+                    <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                      <InstagramIcon className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.facebookUrl && (
+                    <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                      <FacebookIcon className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.tiktokUrl && (
+                    <a href={settings.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.04.88.1V9.01a6.33 6.33 0 0 0-.88-.06 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.02-.06z"/></svg>
+                    </a>
+                  )}
                 </div>
               </div>
             </Reveal>

@@ -1,11 +1,11 @@
 import { MessageCircle, ShoppingBag, Trash2, X } from "lucide-react";
 import { useEffect, useId, useState, type InputHTMLAttributes } from "react";
-import { ORDER_MODES } from "../config";
 import { useCart } from "../context/CartContext";
+import { useMenu } from "../context/MenuContext";
 import type { OrderMode } from "../types";
 import { cn } from "../utils/cn";
 import { formatPrice } from "../utils/format";
-import { buildOrderMessage, buildWhatsAppUrl } from "../utils/order";
+import { buildOrderMessage, buildWhatsAppUrl, ORDER_MODES } from "../utils/order";
 import { QuantityControl } from "./QuantityControl";
 
 /** Reads ?table=5 from the QR-code URL so the table number is pre-filled */
@@ -52,6 +52,7 @@ function Field({ label, value, onChange, ...inputProps }: FieldProps) {
 
 export function CartDrawer() {
   const { items, itemCount, subtotal, isOpen, closeCart, setQuantity, removeItem, clearCart } = useCart();
+  const { settings } = useMenu();
 
   const [mode, setMode] = useState<OrderMode>(() => (readTableFromUrl() ? "sur-place" : "emporter"));
   const [form, setForm] = useState<OrderForm>(() => ({
@@ -62,10 +63,17 @@ export function CartDrawer() {
     note: "",
   }));
 
+  const availableModes = ORDER_MODES.filter((m) => {
+    if (m.id === 'livraison') return settings.deliveryEnabled;
+    if (m.id === 'emporter') return settings.pickupEnabled;
+    return true;
+  });
+  const effectiveModes = availableModes.length > 0 ? availableModes : ORDER_MODES;
+  const activeMode = effectiveModes.some(m => m.id === mode) ? mode : effectiveModes[0].id;
+
   const updateField = (field: keyof OrderForm) => (value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
-  // Close with Escape and lock page scroll while the drawer is open
   useEffect(() => {
     if (!isOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -81,11 +89,16 @@ export function CartDrawer() {
   }, [isOpen, closeCart]);
 
   const place =
-    mode === "sur-place" ? form.table : mode === "livraison" ? form.address : form.phone;
-  const missingAddress = mode === "livraison" && !form.address.trim();
+    activeMode === "sur-place" ? form.table : activeMode === "livraison" ? form.address : form.phone;
+  const missingAddress = activeMode === "livraison" && !form.address.trim();
   const canOrder = items.length > 0 && !missingAddress;
+  const deliveryFee = activeMode === 'livraison' ? Number(settings.deliveryFee || 0) : 0;
+  const total = subtotal + deliveryFee;
   const whatsappUrl = canOrder
-    ? buildWhatsAppUrl(buildOrderMessage(items, { name: form.name, mode, place, note: form.note }))
+    ? buildWhatsAppUrl(
+        buildOrderMessage(items, { name: form.name, mode: activeMode, place, note: form.note }, { storeName: settings.storeName, currency: settings.currency, deliveryFee: Number(settings.deliveryFee || 0) }),
+        settings.whatsappNumber,
+      )
     : undefined;
 
   return (
@@ -175,11 +188,11 @@ export function CartDrawer() {
                           <p className="truncate font-bold leading-tight">{item.name}</p>
                           <p className="mt-0.5 text-xs text-white/50">
                             {item.size ? `${item.size} · ` : ""}
-                            {formatPrice(item.unitPrice)} / unité
+                            {formatPrice(item.unitPrice, settings.currency)} / unité
                           </p>
                         </div>
                         <p className="shrink-0 text-sm font-extrabold text-brand">
-                          {formatPrice(item.unitPrice * item.quantity)}
+                          {formatPrice(item.unitPrice * item.quantity, settings.currency)}
                         </p>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between">
@@ -211,8 +224,8 @@ export function CartDrawer() {
                     Mode de commande
                   </p>
                   <div role="group" aria-label="Mode de commande" className="grid grid-cols-3 gap-1.5 rounded-2xl bg-white/5 p-1">
-                    {ORDER_MODES.map((option) => {
-                      const active = mode === option.id;
+                    {effectiveModes.map((option) => {
+                      const active = activeMode === option.id;
                       return (
                         <button
                           key={option.id}
@@ -231,49 +244,22 @@ export function CartDrawer() {
                       );
                     })}
                   </div>
+                  {activeMode === 'livraison' && settings.deliveryInfo && (
+                    <p className="mt-2 text-xs text-white/50">{settings.deliveryInfo}</p>
+                  )}
                 </div>
 
-                <Field
-                  label="Votre nom (optionnel)"
-                  value={form.name}
-                  onChange={updateField("name")}
-                  placeholder="Ex : Yacine"
-                  autoComplete="name"
-                />
-                {mode === "sur-place" && (
-                  <Field
-                    label="Numéro de table"
-                    value={form.table}
-                    onChange={updateField("table")}
-                    placeholder="Ex : 5"
-                    inputMode="numeric"
-                  />
+                <Field label="Votre nom (optionnel)" value={form.name} onChange={updateField("name")} placeholder="Ex : Yacine" autoComplete="name" />
+                {activeMode === "sur-place" && (
+                  <Field label="Numéro de table" value={form.table} onChange={updateField("table")} placeholder="Ex : 5" inputMode="numeric" />
                 )}
-                {mode === "emporter" && (
-                  <Field
-                    label="Téléphone (optionnel)"
-                    value={form.phone}
-                    onChange={updateField("phone")}
-                    placeholder="Ex : 0555 00 00 00"
-                    type="tel"
-                    autoComplete="tel"
-                  />
+                {activeMode === "emporter" && (
+                  <Field label="Téléphone (optionnel)" value={form.phone} onChange={updateField("phone")} placeholder="Ex : 0555 00 00 00" type="tel" autoComplete="tel" />
                 )}
-                {mode === "livraison" && (
-                  <Field
-                    label="Adresse de livraison"
-                    value={form.address}
-                    onChange={updateField("address")}
-                    placeholder="Quartier, rue, numéro…"
-                    autoComplete="street-address"
-                  />
+                {activeMode === "livraison" && (
+                  <Field label="Adresse de livraison" value={form.address} onChange={updateField("address")} placeholder="Quartier, rue, numéro…" autoComplete="street-address" />
                 )}
-                <Field
-                  label="Note (optionnel)"
-                  value={form.note}
-                  onChange={updateField("note")}
-                  placeholder="Ex : sans oignons, bien cuite…"
-                />
+                <Field label="Note (optionnel)" value={form.note} onChange={updateField("note")} placeholder="Ex : sans oignons, bien cuite…" />
               </div>
             </>
           )}
@@ -283,13 +269,12 @@ export function CartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-white/10 bg-ink-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
             <div className="flex items-center justify-between text-sm text-white/55">
-              <span>
-                {itemCount} article{itemCount > 1 ? "s" : ""}
-              </span>
+              <span>{itemCount} article{itemCount > 1 ? "s" : ""}</span>
+              {deliveryFee > 0 && <span>Livraison : {formatPrice(deliveryFee, settings.currency)}</span>}
             </div>
             <div className="mt-1 flex items-end justify-between gap-4">
               <span className="font-bold uppercase tracking-wider text-white/80">Total</span>
-              <span className="font-display text-4xl leading-none text-brand">{formatPrice(subtotal)}</span>
+              <span className="font-display text-4xl leading-none text-brand">{formatPrice(total, settings.currency)}</span>
             </div>
 
             {missingAddress && (

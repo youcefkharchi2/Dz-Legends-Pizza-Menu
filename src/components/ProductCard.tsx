@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { makeCartKey, useCart } from "../context/CartContext";
+import { useMenu } from "../context/MenuContext";
 import type { Product } from "../types";
 import { cn } from "../utils/cn";
 import { formatPrice } from "../utils/format";
@@ -12,6 +13,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem, setQuantity, getQuantity } = useCart();
+  const { settings } = useMenu();
   const sizes = product.sizes ?? [];
   const [sizeIndex, setSizeIndex] = useState(0);
 
@@ -26,7 +28,7 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* Photo */}
       <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-ink-3 sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none">
         <img
-          src={product.image}
+          src={product.image || '/images/products/margherita.jpg'}
           alt={product.name}
           width={640}
           height={640}
@@ -38,9 +40,9 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         />
         <div className="absolute inset-0 hidden bg-gradient-to-t from-ink-2 via-transparent to-transparent sm:block" />
-        {product.badge && (
+        {(product.badge || product.featured) && (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-brand px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-ink shadow-lg">
-            {product.badge}
+            {product.badge || 'Spécial'}
           </span>
         )}
       </div>
@@ -72,7 +74,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   )}
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider">{size.label}</span>
-                  <span className="text-xs font-extrabold">{formatPrice(size.price)}</span>
+                  <span className="text-xs font-extrabold">{formatPrice(size.price, settings.currency)}</span>
                 </button>
               );
             })}
@@ -84,7 +86,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
               {activeSize ? activeSize.label : "Prix"}
             </p>
-            <p className="text-lg font-extrabold text-brand">{formatPrice(unitPrice)}</p>
+            <p className="text-lg font-extrabold text-brand">{formatPrice(unitPrice, settings.currency)}</p>
           </div>
 
           {!available ? (

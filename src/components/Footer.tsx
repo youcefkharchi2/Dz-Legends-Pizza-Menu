@@ -1,4 +1,4 @@
-import { RESTAURANT } from "../config";
+import { useMenu } from "../context/MenuContext";
 import { FacebookIcon, InstagramIcon } from "./SocialIcons";
 import { Logo } from "./Logo";
 
@@ -12,6 +12,7 @@ const FOOTER_LINKS = [
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const { settings } = useMenu();
 
   return (
     <footer className="relative overflow-hidden border-t border-white/10 bg-ink-2 px-4 pb-32 pt-14 sm:px-6 md:pb-14">
@@ -24,7 +25,8 @@ export function Footer() {
             <p className="font-display text-2xl uppercase tracking-wide">
               DZ <span className="text-brand">LEGENDS</span> PIZZA
             </p>
-            <p className="mt-1 text-sm text-white/55">{RESTAURANT.tagline}</p>
+            <p className="mt-1 text-sm text-white/55">{settings.tagline}</p>
+            {settings.footerText && <p className="mt-2 text-xs text-white/45 max-w-xs">{settings.footerText}</p>}
           </div>
         </div>
 
@@ -38,27 +40,24 @@ export function Footer() {
 
         <div className="flex flex-col items-center gap-5 md:items-end">
           <div className="flex gap-3">
-            <a
-              href={RESTAURANT.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand"
-            >
-              <InstagramIcon className="h-5 w-5" />
-            </a>
-            <a
-              href={RESTAURANT.facebookUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Facebook"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand"
-            >
-              <FacebookIcon className="h-5 w-5" />
-            </a>
+            {settings.instagramUrl && (
+              <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                <InstagramIcon className="h-5 w-5" />
+              </a>
+            )}
+            {settings.facebookUrl && (
+              <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                <FacebookIcon className="h-5 w-5" />
+              </a>
+            )}
+            {settings.tiktokUrl && (
+              <a href={settings.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/80 transition hover:border-brand hover:text-brand">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.04.88.1V9.01a6.33 6.33 0 0 0-.88-.06 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.02-.06z"/></svg>
+              </a>
+            )}
           </div>
           <p className="text-center text-xs text-white/40 md:text-right">
-            © {year} DZ LEGENDS PIZZA. Tous droits réservés.
+            © {year} {settings.storeName}. Tous droits réservés.
           </p>
         </div>
       </div>

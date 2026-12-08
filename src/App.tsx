@@ -8,26 +8,33 @@ import { MenuSection } from "./components/MenuSection";
 import { Navbar } from "./components/Navbar";
 import { Toast } from "./components/Toast";
 import { CartProvider } from "./context/CartContext";
+import { MenuProvider } from "./context/MenuContext";
+import { AdminApp } from "./admin/AdminApp";
 
 /**
- * DZ LEGENDS PIZZA — online menu (static site, no backend).
- * Configuration: src/config.ts (contact, WhatsApp, hours)
- * Menu data:     src/data/menu.ts (categories, products, prices)
+ * DZ LEGENDS PIZZA — online menu + admin dashboard.
  */
 export default function App() {
+  const path = window.location.pathname;
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return <AdminApp />;
+  }
+
   return (
-    <CartProvider>
-      <Navbar />
-      <main>
-        <Hero />
-        <MenuSection />
-        <About />
-        <InfoSection />
-      </main>
-      <Footer />
-      <CartBar />
-      <CartDrawer />
-      <Toast />
-    </CartProvider>
+    <MenuProvider>
+      <CartProvider>
+        <Navbar />
+        <main>
+          <Hero />
+          <MenuSection />
+          <About />
+          <InfoSection />
+        </main>
+        <Footer />
+        <CartBar />
+        <CartDrawer />
+        <Toast />
+      </CartProvider>
+    </MenuProvider>
   );
 }

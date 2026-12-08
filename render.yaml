@@ -1,25 +1,40 @@
-# Render Blueprint — DZ LEGENDS PIZZA (static menu)
+# Render Blueprint — DZ LEGENDS PIZZA (menu public + admin + API)
 #
-# IMPORTANT — this is the fix for the black screen on Render:
-# the site must be published from ./dist (the Vite build output), NOT from the
-# repository root. The root index.html only contains
-#   <script type="module" src="/src/main.tsx"></script>
-# which a static host cannot execute, so React never mounts and the page stays
-# black (color-scheme: dark).
+# This project now includes a Node/Express backend for the admin dashboard and
+# persistent storage (SQLite on a Render Persistent Disk).
 #
-# Use: Render > New > Blueprint > connect the GitHub repo > select render.yaml
-# If you keep the existing manually-created Static Site instead, set the same
-# values in its Settings > Build & Deploy and redeploy.
+# IMPORTANT:
+# - This must be deployed as a Render **Web Service** (Node), not a Static Site.
+# - The public menu stays on the same site URL (/) so the QR code destination
+#   does NOT need to change.
+# - A Persistent Disk is REQUIRED so products, categories, settings and uploaded
+#   images survive redeploys/restarts.
+#
+# If your existing Render service was created as "Static Site", create a new
+# "Web Service" from this repo/blueprint (or recreate it) and keep the same
+# custom domain. The QR code should continue to point to your site root URL.
 
 services:
   - type: web
     name: dz-legends-pizza
-    runtime: static
-    plan: free
+    runtime: node
+    plan: starter
     buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
+    startCommand: npm run start
+    healthCheckPath: /api/health
     envVars:
-      # Vite 7 requires Node 20.19+ / 22.12+. Pin the version on Render so the
-      # production build cannot silently fall back to an older Node runtime.
       - key: NODE_VERSION
-        value: 22
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      # Set these in the Render dashboard (do NOT commit real secrets):
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: dz-legends-data
+      mountPath: /var/data
+      sizeGB: 1

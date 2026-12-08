@@ -1,6 +1,7 @@
 import { Clock, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCart } from "../context/CartContext";
+import { useMenu } from "../context/MenuContext";
 import { cn } from "../utils/cn";
 import { Logo } from "./Logo";
 
@@ -13,6 +14,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const { itemCount, openCart } = useCart();
+  const { settings } = useMenu();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function Navbar() {
         <a
           href="#accueil"
           className="flex min-w-0 items-center gap-3"
-          aria-label="DZ LEGENDS PIZZA — retour à l'accueil"
+          aria-label={`${settings.storeName} — retour à l'accueil`}
         >
           <Logo className="h-10 w-10" />
           <span className="font-display truncate text-lg uppercase tracking-wide">

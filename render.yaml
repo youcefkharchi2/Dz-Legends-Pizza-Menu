@@ -1,25 +1,28 @@
-# Render Blueprint — DZ LEGENDS PIZZA (menu public + admin + API)
+﻿# Render architecture (2 services, same GitHub repo)
 #
-# This project now includes a Node/Express backend for the admin dashboard and
-# persistent storage (SQLite on a Render Persistent Disk).
+# KEEP the existing Static Site (public URL / QR code):
+#   https://dz-legends-pizza-menu.onrender.com
 #
-# IMPORTANT:
-# - This must be deployed as a Render **Web Service** (Node), not a Static Site.
-# - The public menu stays on the same site URL (/) so the QR code destination
-#   does NOT need to change.
-# - A Persistent Disk is REQUIRED so products, categories, settings and uploaded
-#   images survive redeploys/restarts.
+# Service 1 (EXISTING): Static Site (frontend)
+# - Root/build: repo root
+# - Build command: npm install && npm run build
+# - Publish directory: dist
+# - Rewrites (Dashboard > Redirects/Rewrites), in this order:
+#     /api/*      -> https://YOUR-BACKEND-SERVICE.onrender.com/api/*      (Rewrite)
+#     /uploads/*  -> https://YOUR-BACKEND-SERVICE.onrender.com/uploads/*  (Rewrite)
+#     /*          -> /index.html                                          (Rewrite)
+#   Use Rewrite (proxy), NOT Redirect.
 #
-# If your existing Render service was created as "Static Site", create a new
-# "Web Service" from this repo/blueprint (or recreate it) and keep the same
-# custom domain. The QR code should continue to point to your site root URL.
+# Service 2 (NEW): Web Service (backend API) - defined below
+# - Handles /api/* and /uploads/* only (no second frontend)
+# - Must use a Persistent Disk mounted at /opt/render/project/src/data
 
 services:
   - type: web
-    name: dz-legends-pizza
+    name: dz-legends-pizza-api
     runtime: node
     plan: starter
-    buildCommand: npm install && npm run build
+    buildCommand: npm install
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
@@ -28,13 +31,13 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATA_DIR
-        value: /var/data
-      # Set these in the Render dashboard (do NOT commit real secrets):
+        value: /opt/render/project/src/data
+      # Set in Render dashboard (do not commit secrets):
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
     disk:
       name: dz-legends-data
-      mountPath: /var/data
+      mountPath: /opt/render/project/src/data
       sizeGB: 1

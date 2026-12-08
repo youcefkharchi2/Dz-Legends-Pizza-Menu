@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "react-vite-tailwind",
   "private": true,
   "version": "0.0.0",
@@ -12,7 +12,8 @@
     "build": "vite build",
     "postbuild": "node scripts/render-root-fallback.mjs",
     "start": "node server/index.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "clear:products": "node scripts/clear-products.mjs"
   },
   "dependencies": {
     "clsx": "2.1.1",
